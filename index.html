@@ -10,7 +10,7 @@
 <div id="scannerScherm"><p class="small" style="text-align:center">Ingelogde trainer</p><div id="actieveTrainer" style="text-align:center;font-weight:bold;margin-bottom:15px"></div>
 <div id="cameraBox" class="cameraBox"><video id="camera" autoplay playsinline muted></video><div class="kader"></div></div><canvas id="canvas"></canvas>
 <p id="cameraTekst" class="small" style="text-align:center">Houd de QR-code in het kader.</p><div id="status" class="status">Camera wordt gestart...</div>
-<button id="openQrPaneel" class="secondary" type="button">📧 QR-CODE OPNIEUW VERSTUREN</button><div id="qrPaneel" class="status"><label for="qrZoekterm">Lidnummer of volledige naam</label><input id="qrZoekterm" placeholder="Bijv. BTH032 of Voornaam Achternaam"><button id="qrZoekKnop" type="button">LID ZOEKEN</button><div id="qrResultaat" class="small" aria-live="polite"></div><button id="qrSluitKnop" class="secondary" type="button">TERUG NAAR SCANNER</button></div><button id="testVerbinding" class="secondary" type="button">TEST VERBINDING (zonder registratie)</button><button id="volgendKnop">VOLGEND LID</button><button id="wijzigKnop" class="secondary">Andere trainer</button></div></div></div>
+<button id="openQrPaneel" class="secondary" type="button">📧 QR-CODE OPNIEUW VERSTUREN</button><div id="qrPaneel" class="status"><label for="qrZoekterm">Lidnummer of volledige naam</label><input id="qrZoekterm" placeholder="Bijv. BTH032 of Voornaam Achternaam"><button id="qrZoekKnop" type="button">LID ZOEKEN</button><div id="qrResultaat" class="small" aria-live="polite"></div><button id="qrSluitKnop" class="secondary" type="button">TERUG NAAR SCANNER</button></div><button id="medischeFicheKnop" class="secondary" type="button">📄 MEDISCHE FICHE KICK/THAI TOEVOEGEN</button><button id="testVerbinding" class="secondary" type="button">TEST VERBINDING (zonder registratie)</button><button id="volgendKnop">VOLGEND LID</button><button id="wijzigKnop" class="secondary">Andere trainer</button></div></div></div>
 <script>
 'use strict';
 const API_URL='https://script.google.com/macros/s/AKfycbyHTM7V25L_mvGygIhQrfkDvJmPrpmWo_lOzqx1bozlMuCPM2UiuMGt2txQ4FXV9-ciVA/exec';
@@ -131,6 +131,7 @@ el('openQrPaneel').addEventListener('click',toonQrPaneel);
 el('qrSluitKnop').addEventListener('click',sluitQrPaneel);
 el('qrZoekKnop').addEventListener('click',zoekQrLid);
 
+el('medischeFicheKnop').addEventListener('click',()=>{if(bezig)return;window.open('https://script.google.com/macros/s/AKfycbxb6DFCXd7sujFFtHxABptO6isgO3aFU7yBXD2F58yEncE_0U-e1cVEtv4AlbN9fG8cqg/exec?trainer=1','_blank','noopener,noreferrer');});
 el('testVerbinding').addEventListener('click',testBthVerbinding);
 el('startKnop').addEventListener('click',startLogin);el('volgendKnop').addEventListener('click',()=>{if(!bezig)startCamera();});el('wijzigKnop').addEventListener('click',andereTrainer);
 window.addEventListener('load',()=>{const naam=trainer();if(naam){el('loginScherm').style.display='none';el('scannerScherm').style.display='block';el('actieveTrainer').textContent=naam;startCamera();}});
