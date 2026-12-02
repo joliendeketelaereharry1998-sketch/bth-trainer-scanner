@@ -40,23 +40,6 @@ function adminProblemen(r){
     betaling:!betaling||betaling.includes('nog geen betaling ontvangen')
   };
 }
-function toonTrainingWeigeren(r){
-  el('cameraBox').style.display='none';
-  el('cameraTekst').style.display='none';
-  const fouten=adminProblemen(r);
-  let problemen='';
-  if(fouten.verzekering)problemen+='<div class="probleem">✖ VERZEKERING NIET IN ORDE</div>';
-  if(fouten.betaling)problemen+='<div class="probleem">✖ LIDGELD NIET BETAALD</div>';
-  const inhoud='<div class="headline">⛔ TRAINING WEIGEREN</div>'+
-    '<div class="naam">'+esc(r.volledigeNaam)+'</div><div>'+esc(r.lidnummer)+'</div>'+groepHtml(r)+
-    '<p><b>Dit lid is al minstens twee keer gescand terwijl de betaling niet in orde was.</b></p>'+
-    problemen+'<p><b>NIET LATEN DEELNEMEN. Stuur het lid naar boven om de betaling in orde te brengen.</b></p>'+
-    '<p>Bij deze scan is geen aanwezigheid geregistreerd en geen beurt afgetrokken.</p>'+
-    '<button type="button" id="bevestigWeigering">BEGREPEN</button>';
-  setStatus(inhoud,'alert');
-  toonVolgend(false);
-  el('bevestigWeigering').addEventListener('click',()=>toonVolgend(true));
-}
 function toonDubbel(r){
   el('cameraBox').style.display='none';
   el('cameraTekst').style.display='none';
@@ -100,7 +83,7 @@ function toonSucces(r,soort){
     if(betalingFout)problemen+='<div class="probleem">✖ LIDGELD NIET BETAALD</div>';
     setStatus('<div class="headline">'+(lid.trainingWeigeren?'⛔ TRAINING WEIGEREN — OPNIEUW NIET IN ORDE':'⚠ LID NIET IN ORDE!')+'</div>'+identiteit+problemen+
       '<p class="bevestigd">✓ '+kop+'</p>'+extra+
-      '<p class="bevestigd">Aanwezigheid geregistreerd.</p>','alert');
+      '<p class="bevestigd">Aanwezigheid geregistreerd.</p>'+ (lid.trainingWeigeren?'<p><b>Stuur het lid naar ledenbeheer. Pas laten trainen nadat alles in orde is.</b></p>':''),'alert');
   }else{
     setStatus('<div class="headline">✓ '+kop+'</div>'+identiteit+extra+
       '<p>Aanwezigheid geregistreerd.</p>','success');
