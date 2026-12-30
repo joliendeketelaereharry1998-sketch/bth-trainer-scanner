@@ -1,36 +1,12 @@
-const CACHE_NAME = "bth-trainer-scanner-v1";
-const APP_SHELL = [
-  "./",
-  "./index.html",
-  "./manifest.webmanifest",
-  "./icon-192.png",
-  "./icon-512.png",
-  "./apple-touch-icon.png"
-];
-
-self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
-  self.skipWaiting();
+// BTH Trainer Scanner — netwerk-only. Geen offline registraties of ledengegevens.
+const BTH_CACHE_PREFIX='bth-trainer-scanner-';
+self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',event=>{
+  event.waitUntil((async()=>{
+    for(const key of await caches.keys()){
+      if(key.startsWith(BTH_CACHE_PREFIX))await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
 });
-
-self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))
-    )
-  );
-  self.clients.claim();
-});
-
-self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
-  event.respondWith(
-    fetch(event.request)
-      .then(response => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
-        return response;
-      })
-      .catch(() => caches.match(event.request).then(r => r || caches.match("./index.html")))
-  );
-});
+// Geen fetch-handler: geen caching van HTML, API-antwoorden of QR-gerelateerde gegevens.
