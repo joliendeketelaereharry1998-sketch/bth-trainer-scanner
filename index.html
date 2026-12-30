@@ -1,125 +1,326 @@
 <!DOCTYPE html>
-<html lang="nl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<html lang="nl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BTH Trainer Scanner</title><meta name="theme-color" content="#ffffff"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="BTH Scanner">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f3f3;font:17px Arial,sans-serif;color:#222}.container{max-width:520px;margin:auto;padding:16px}.card{background:#fff;border-radius:18px;padding:20px;box-shadow:0 3px 12px #0002}h1{text-align:center;font-size:26px}p{line-height:1.5}label{display:block;font-weight:bold;margin:12px 0 7px}input{width:100%;padding:16px;border:1px solid #aaa;border-radius:10px;font-size:19px}button{display:block;width:100%;border:0;border-radius:12px;background:#222;color:#fff;font-size:19px;font-weight:700;padding:17px;margin-top:15px;cursor:pointer}button:disabled{opacity:.5}.secondary{background:#ddd;color:#222;font-size:15px}.cameraBox{position:relative;border-radius:15px;overflow:hidden;background:#111}video{width:100%;min-height:260px;object-fit:cover;display:block}.kader{position:absolute;left:19%;top:12%;width:62%;height:76%;border:4px solid #fff;border-radius:16px;pointer-events:none}canvas{display:none}.status{margin-top:16px;padding:18px;border-radius:12px;background:#eee;overflow-wrap:anywhere}.status.error{background:#ffe0e0;color:#830000}.status.warn{background:#fff2ce;color:#624700}.status.ok{background:#dcf6e1;color:#14542a}.status.success{background:#11843a;color:white;text-align:center;padding:24px 15px}.status.success .headline{font-size:30px;line-height:1.2;font-weight:900;margin:12px 0 20px}.naam{font-size:24px;font-weight:bold;margin:10px 0}.small{font-size:14px;color:#666}.status.success .small{color:#fff}.status.alert{background:#fff0f0;color:#8b0000;border:4px solid #c91d1d;text-align:center;padding:24px 15px}.status.alert .headline{font-size:29px;line-height:1.2;font-weight:900;margin:10px 0 18px}.status.alert .probleem{background:#fff;border:2px solid #c91d1d;border-radius:10px;padding:13px 8px;margin:10px 0;font-size:20px;font-weight:900}.groep{font-size:19px;font-weight:800;margin:12px 0;padding:10px;border-radius:9px;background:#ffffff30;border:1px solid currentColor}.status.alert .bevestigd{color:#185b2d;font-size:17px;font-weight:bold;margin-top:20px}.detail{margin:10px 0;line-height:1.4}.balance{font-size:24px;font-weight:bold;margin-top:15px}#scannerScherm,#volgendKnop,#qrPaneel{display:none}
 </style></head><body><div class="container"><div class="card"><h1>BTH Trainer Scanner</h1>
 <div id="loginScherm"><p>Vul je naam in voordat je leden scant.</p><label for="trainerNaam">Voornaam en naam</label><input id="trainerNaam" autocomplete="name" placeholder="Voornaam en naam"><button id="startKnop">START SCANNER</button></div>
 <div id="scannerScherm"><p class="small" style="text-align:center">Ingelogde trainer</p><div id="actieveTrainer" style="text-align:center;font-weight:bold;margin-bottom:15px"></div>
 <div id="cameraBox" class="cameraBox"><video id="camera" autoplay playsinline muted></video><div class="kader"></div></div><canvas id="canvas"></canvas>
-<p id="cameraTekst" class="small" style="text-align:center">Houd de QR-code in het kader.</p><div id="status" class="status">Camera wordt gestart...</div>
-<button id="openQrPaneel" class="secondary" type="button">📧 QR-CODE OPNIEUW VERSTUREN</button><div id="qrPaneel" class="status"><label for="qrZoekterm">Lidnummer of volledige naam</label><input id="qrZoekterm" placeholder="Bijv. BTH032 of Voornaam Achternaam"><button id="qrZoekKnop" type="button">LID ZOEKEN</button><div id="qrResultaat" class="small" aria-live="polite"></div><button id="qrSluitKnop" class="secondary" type="button">TERUG NAAR SCANNER</button></div><button id="medischeFicheKnop" class="secondary" type="button">📄 MEDISCHE FICHE KICK/THAI TOEVOEGEN</button><button id="testVerbinding" class="secondary" type="button">TEST VERBINDING (zonder registratie)</button><button id="volgendKnop">VOLGEND LID</button><button id="wijzigKnop" class="secondary">Andere trainer</button></div></div></div>
+<p id="cameraTekst" class="small" style="text-align:center">Houd de QR-code in het kader.</p><div id="status" class="status" aria-live="polite">Start de camera.</div><button id="cameraHerstart" type="button">CAMERA STARTEN</button><button id="fotoKnop" type="button" class="secondary">QR-CODE VIA FOTO LEZEN</button><input id="fotoInput" type="file" accept="image/*" hidden>
+<button id="openQrPaneel" class="secondary" type="button">📧 QR-CODE OPNIEUW VERSTUREN</button><div id="qrPaneel" class="status"><label for="qrZoekterm">Lidnummer of volledige naam</label><input id="qrZoekterm" placeholder="Bijv. BTH032 of Voornaam Achternaam"><button id="qrZoekKnop" type="button">LID ZOEKEN</button><div id="qrResultaat" class="small" aria-live="polite"></div><button id="qrSluitKnop" class="secondary" type="button">TERUG NAAR SCANNER</button></div><button id="medischeFicheKnop" class="secondary" type="button">📄 MEDISCHE FICHE KICK/THAI TOEVOEGEN</button><button id="testVerbinding" class="secondary" type="button">TEST VERBINDING (zonder registratie)</button><button id="volgendKnop">VOLGEND LID</button><button id="wijzigKnop" class="secondary">Andere trainer</button><p id="versie" class="small" style="text-align:center"></p></div></div></div>
 <script>
 'use strict';
 const API_URL='https://script.google.com/macros/s/AKfycbyHTM7V25L_mvGygIhQrfkDvJmPrpmWo_lOzqx1bozlMuCPM2UiuMGt2txQ4FXV9-ciVA/exec';
-const STORAGE='bth_trainerNaam_v9';
-let stream=null, actief=false, verwerkt=false, huidig=null, bezig=false, requestNr=0;
+const MEDISCH_URL='https://script.google.com/macros/s/AKfycbxb6DFCXd7sujFFtHxABptO6isgO3aFU7yBXD2F58yEncE_0U-e1cVEtv4AlbN9fG8cqg/exec?trainer=1';
+const VERSIE='2026.12.30-camera', STORAGE='bth_trainerNaam_v9';
 const el=id=>document.getElementById(id);
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function setStatus(html,cls=''){el('status').className='status '+cls;el('status').innerHTML=html;}
-function toonVolgend(ja){el('volgendKnop').style.display=ja?'block':'none';el('volgendKnop').disabled=false;}
-function stopCamera(){actief=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}el('camera').srcObject=null;}
-async function startCamera(){stopCamera();verwerkt=false;huidig=null;bezig=false;toonVolgend(false);el('cameraBox').style.display='block';el('cameraTekst').style.display='block';setStatus('Camera wordt gestart...');if(typeof jsQR==='undefined'){setStatus('QR-scannerbibliotheek kon niet laden.','error');return;}
-try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});el('camera').srcObject=stream;await el('camera').play();actief=true;setStatus('Zoeken naar QR-code...');requestAnimationFrame(scanFrame);}catch(e){setStatus('Camera kon niet starten: '+esc(e.message||e),'error');}}
-function scanFrame(){if(!actief||verwerkt)return;const v=el('camera'),c=el('canvas');if(v.readyState===v.HAVE_ENOUGH_DATA){c.width=v.videoWidth;c.height=v.videoHeight;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(v,0,0);const data=ctx.getImageData(0,0,c.width,c.height);const qr=jsQR(data.data,data.width,data.height,{inversionAttempts:'dontInvert'});if(qr&&qr.data){verwerkt=true;stopCamera();verwerkQr(qr.data);return;}}requestAnimationFrame(scanFrame);}
-function lidUitQr(tekst){try{const u=new URL(tekst),n=String(u.searchParams.get('lidnummer')||'').trim().toUpperCase();return /^BTH[0-9]+$/.test(n)?n:null;}catch(e){return null;}}
-function api(params,timeout=30000){return new Promise((resolve,reject)=>{const callback='bthCb_'+Date.now()+'_'+(++requestNr);const script=document.createElement('script');let klaar=false;const opruim=()=>{if(script.parentNode)script.remove();delete window[callback];clearTimeout(timer);};window[callback]=r=>{if(klaar)return;klaar=true;opruim();resolve(r);};script.onerror=()=>{if(klaar)return;klaar=true;opruim();reject(Error('Verbindingsfout'));};const q=new URLSearchParams({...params,callback:callback,_:String(Date.now())});script.src=API_URL+'?'+q.toString();const timer=setTimeout(()=>{if(klaar)return;klaar=true;opruim();reject(Error('Antwoord duurt te lang'));},timeout);document.body.appendChild(script);});}
-function trainer(){return (localStorage.getItem(STORAGE)||'').trim();}
-function startLogin(){const naam=el('trainerNaam').value.trim();if(!naam){alert('Vul je voornaam en naam in.');return;}localStorage.setItem(STORAGE,naam);el('loginScherm').style.display='none';el('scannerScherm').style.display='block';el('actieveTrainer').textContent=naam;startCamera();}
-function andereTrainer(){if(bezig)return;stopCamera();localStorage.removeItem(STORAGE);el('scannerScherm').style.display='none';el('loginScherm').style.display='block';el('trainerNaam').value='';}
-async function verwerkQr(tekst){const lidnummer=lidUitQr(tekst);if(!lidnummer){setStatus('Geen geldige BTH leden-QR.','error');toonVolgend(true);return;}setStatus('<b>Lidgegevens ophalen...</b>');try{const r=await api({api:'scan',lidnummer});if(!r||!r.ok)throw Error(r&&r.fout||'Lid niet gevonden');huidig=r;if(r.groepKeuze){toonGroepKeuze(r);return;}if(r.alGeregistreerd){toonDubbel(r);return;}if(r.type==='Abonnement'){await registreerAbonnement();return;}toonBeurt(r);}catch(e){setStatus('Lid kon niet worden opgehaald: '+esc(e.message),'error');toonVolgend(true);}}
-function toonGroepKeuze(r){setStatus('<div class="naam">'+esc(r.volledigeNaam)+'</div><p>Kies de training:</p>');r.groepKeuze.forEach(f=>{const b=document.createElement('button');b.textContent=f.groep+' — '+f.geldigheid;b.onclick=async()=>{if(bezig)return;bezig=true;setStatus('Groep controleren...');try{const a=await api({api:'scan',lidnummer:r.lidnummer,groep:f.groep});if(!a||!a.ok)throw Error(a&&a.fout||'Groep niet beschikbaar');huidig=a;bezig=false;if(a.alGeregistreerd){toonDubbel(a);return;}if(a.type==='Abonnement'){await registreerAbonnement();return;}toonBeurt(a);}catch(e){bezig=false;setStatus(esc(e.message),'error');toonVolgend(true);}};el('status').appendChild(b);});toonVolgend(true);}
-function groepHtml(r){return '<div class="groep">GROEP: '+esc(r.groep||'Niet ingevuld')+'</div>';}
-function adminProblemen(r){
-  const verzekering=String(r.verzekering||'').trim().toLowerCase();
-  const betaling=String(r.geldigheid||'').trim().toLowerCase();
-  return {
-    verzekering:verzekering!=='ja',
-    betaling:!betaling||betaling.includes('nog geen betaling ontvangen')
-  };
+let naam='', fase='login', huidig=null, stream=null, cameraGeneratie=0, frameTimer=null, requestNr=0, decoderBelofte=null, nativeDecoder=null;
+const duidelijkFout=e=>String(e&&e.message||e);
+const status=(html,cls='')=>{el('status').className='status '+cls;el('status').innerHTML=html;};
+function faseZet(f){
+  fase=f;
+  const camera=f==='camera'||f==='start';
+  const vrij=f==='idle'||f==='camera'||f==='result';
+  const panel=f==='qr'||f==='qrBusy';
+  el('cameraBox').style.display=camera?'block':'none';
+  el('cameraTekst').style.display=camera?'block':'none';
+  el('cameraHerstart').style.display=(f==='idle'||f==='camera')?'block':'none';
+  el('cameraHerstart').textContent=f==='camera'?'CAMERA HERSTARTEN':'CAMERA STARTEN';
+  el('fotoKnop').style.display=(f==='idle'||f==='camera')?'block':'none';
+  el('volgendKnop').style.display=['result','groep','beurt'].includes(f)?'block':'none';
+  el('volgendKnop').textContent=(f==='groep'||f==='beurt')?'ANNULEREN / VOLGEND LID':'VOLGEND LID';
+  el('qrPaneel').style.display=panel?'block':'none';
+  el('openQrPaneel').style.display=panel?'none':'block';
+  ['openQrPaneel','medischeFicheKnop','testVerbinding','wijzigKnop'].forEach(id=>el(id).disabled=!vrij);
+  ['qrSluitKnop','qrZoekKnop'].forEach(id=>el(id).disabled=f!=='qr');
 }
-function toonDubbel(r){
-  el('cameraBox').style.display='none';
-  el('cameraTekst').style.display='none';
-  const lid={...(huidig||{}),...r};
-  const fouten=adminProblemen(lid);
-  const identiteit='<div class="naam">'+esc(lid.volledigeNaam)+'</div><div>'+esc(lid.lidnummer)+'</div>'+groepHtml(lid);
-  let waarschuwingen='';
-  if(fouten.verzekering)waarschuwingen+='<div class="probleem">✖ VERZEKERING NIET IN ORDE</div>';
-  if(fouten.betaling)waarschuwingen+='<div class="probleem">✖ LIDGELD NIET BETAALD</div>';
-  const dubbel='<div class="headline">LID VANDAAG AL GEREGISTREERD</div>'+identiteit+
-    '<p><b>✓ Aanwezigheid staat vandaag al geregistreerd.</b></p>'+
-    '<p>Geen tweede aanwezigheid toegevoegd en geen extra beurt afgetrokken.</p>';
-  if(waarschuwingen){
-    setStatus('<div class="headline">⚠ LID NIET IN ORDE!</div>'+dubbel+waarschuwingen,'alert');
-  }else{
-    setStatus(dubbel,'ok');
+function stopCamera(){
+  cameraGeneratie++;
+  clearTimeout(frameTimer);frameTimer=null;
+  const video=el('camera');
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  try{video.pause();video.srcObject=null;}catch(e){}
+}
+function klaarVoorCamera(melding='Druk op CAMERA STARTEN om een QR-code te scannen.'){
+  stopCamera();huidig=null;faseZet('idle');status(esc(melding));
+}
+function errorResult(tekst){stopCamera();faseZet('result');status(esc(tekst),'error');}
+function metTimeout(p,ms,tekst){
+  let timer;
+  return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(tekst)),ms);})]).finally(()=>clearTimeout(timer));
+}
+function laadJsQr(){
+  if(typeof window.jsQR==='function')return Promise.resolve();
+  if(decoderBelofte)return decoderBelofte;
+  decoderBelofte=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    const timer=setTimeout(()=>{script.remove();reject(Error('QR-herkenning kon niet laden. Controleer internet.'));},12000);
+    script.async=true;script.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+    script.onload=()=>{clearTimeout(timer);typeof window.jsQR==='function'?resolve():reject(Error('QR-bibliotheek niet beschikbaar.'));};
+    script.onerror=()=>{clearTimeout(timer);script.remove();reject(Error('QR-bibliotheek niet bereikbaar. Controleer internet.'));};
+    document.head.appendChild(script);
+  }).catch(e=>{decoderBelofte=null;throw e;});
+  return decoderBelofte;
+}
+async function decoderGereed(){
+  if(!nativeDecoder&&typeof window.BarcodeDetector==='function'){
+    try{const formats=await metTimeout(window.BarcodeDetector.getSupportedFormats(),2000,'Native QR-herkenning niet beschikbaar.');if(formats.includes('qr_code'))nativeDecoder=new window.BarcodeDetector({formats:['qr_code']});}catch(e){}
   }
-  toonVolgend(true);
+  if(!nativeDecoder)await laadJsQr();
 }
-function toonBeurt(r){const fouten=adminProblemen(r);const waarschuwing=(fouten.verzekering||fouten.betaling)?'<div class="probleem">' +(r.trainingWeigeren?'⛔ TRAINING WEIGEREN — TWEEDE OF VOLGENDE WAARSCHUWING':'⚠ VERZEKERING OF LIDGELD NIET IN ORDE — EERSTE WAARSCHUWING')+'</div>':'';setStatus(waarschuwing+'<div class="small">'+esc(r.lidnummer)+'</div><div class="naam">'+esc(r.volledigeNaam)+'</div>'+groepHtml(r)+'<div class="detail">Beurtenkaart · resterend: <b>'+esc(r.beurten)+'</b></div><div class="detail">Vervaldatum: '+esc(r.vervaldatum||'Niet ingevuld')+'</div><label for="trainerCode">Trainer code</label><input id="trainerCode" type="password" inputmode="numeric" autocomplete="off" placeholder="Trainer code"><button id="beurtKnop">1 BEURT AFTREKKEN</button>','ok');el('beurtKnop').addEventListener('click',registreerBeurt);toonVolgend(false);}
-async function registreerBeurt(){if(bezig||!huidig)return;const code=el('trainerCode').value.trim();if(!code){alert('Vul de trainer code in.');return;}bezig=true;el('beurtKnop').disabled=true;setStatus('<b>Beurt wordt verwerkt...</b><p>Niet vernieuwen of opnieuw drukken.</p>');await registreer({api:'beurt',lidnummer:huidig.lidnummer,...(huidig.multi?{groep:huidig.groep}:{}),code:code,trainerNaam:trainer()},'beurt');}
-async function registreerAbonnement(){if(bezig||!huidig)return;bezig=true;setStatus('<b>Aanwezigheid wordt geregistreerd...</b>');await registreer({api:'abonnement',lidnummer:huidig.lidnummer,...(huidig.multi?{groep:huidig.groep}:{}),trainerNaam:trainer()},'abonnement');}
-async function registreer(params,soort){try{const r=await api(params,35000);if(!r||!r.ok){if(r&&r.onzeker){await controleerStatus(soort);return;}bezig=false;setStatus('<b>Registratie geweigerd.</b><p>'+esc(r&&r.fout||'Onbekende fout')+'</p><p>Geen automatische nieuwe poging.</p>','error');toonVolgend(true);return;}bezig=false;if(r.alGeregistreerd){toonDubbel({...huidig,...r});return;}toonSucces(r,soort);}catch(e){await controleerStatus(soort);}}
-async function controleerStatus(soort){setStatus('<b>Antwoord vertraagd.</b><p>We controleren of de registratie al is uitgevoerd. Druk nergens opnieuw op.</p>','warn');try{const r=await api({api:'status',lidnummer:huidig.lidnummer},35000);bezig=false;if(r&&r.ok&&r.geregistreerd){toonDubbel({...huidig,...r});return;}setStatus('<b>Registratie niet bevestigd.</b><p>Controleer in Google Sheets de aanwezigheid en het saldo vóór je opnieuw probeert.</p>','error');toonVolgend(true);}catch(e){bezig=false;setStatus('<b>Geen verbinding.</b><p>De registratie kan wel uitgevoerd zijn. Controleer eerst het tabblad Aanwezigheden en bij beurtenkaart kolom X. Niet opnieuw aftrekken.</p>','error');toonVolgend(true);}}
+function cameraFout(e){
+  const n=e&&e.name||'';
+  if(n==='NotAllowedError'||n==='SecurityError')return 'Geef de app toestemming voor de camera in je browser/telefooninstellingen.';
+  if(n==='NotReadableError'||n==='AbortError')return 'Camera is bezet of onderbroken. Sluit andere camera-apps en probeer opnieuw.';
+  if(n==='NotFoundError')return 'Geen camera gevonden. Gebruik een foto van de QR-code.';
+  return duidelijkFout(e);
+}
+async function startCamera(){
+  if(!['idle','camera','result','groep','beurt'].includes(fase))return;
+  stopCamera();huidig=null;faseZet('start');status('Camera wordt gestart...');
+  const gen=cameraGeneratie;
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw Error('Camera niet beschikbaar. Open de app via HTTPS in Safari of Chrome.');
+    let verlopen=false;
+    const verzoek=navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+    // Een laat afgehandelde toestemmingsvraag mag geen tweede camera open laten.
+    verzoek.then(s=>{if(verlopen||gen!==cameraGeneratie)s.getTracks().forEach(t=>t.stop());},()=>{});
+    let s;
+    try{s=await metTimeout(verzoek,18000,'Camera start niet. Controleer toestemming en probeer opnieuw.');}
+    catch(e){verlopen=true;throw e;}
+    if(gen!==cameraGeneratie){s.getTracks().forEach(t=>t.stop());return;}
+    stream=s;const v=el('camera');v.srcObject=s;
+    await metTimeout(v.play(),10000,'Camerabeeld niet beschikbaar.');
+    if(gen!==cameraGeneratie)return;
+    await decoderGereed();
+    if(gen!==cameraGeneratie)return;
+    s.getVideoTracks().forEach(t=>{t.addEventListener('ended',()=>{if(gen===cameraGeneratie&&['start','camera'].includes(fase))klaarVoorCamera('Camera onderbroken. Start opnieuw.');});});
+    faseZet('camera');status('Zoeken naar QR-code...');
+    scanFrame(gen,0,Date.now(),-1);
+  }catch(e){if(gen!==cameraGeneratie)return;stopCamera();faseZet('idle');status('Camera kon niet starten: '+esc(cameraFout(e)),'error');}
+}
+async function leesBeeld(bron,w,h,max,omgekeerd){
+  if(!w||!h)return null;
+  const s=Math.min(1,max/Math.max(w,h)),c=el('canvas');
+  const cw=Math.max(1,Math.round(w*s)),ch=Math.max(1,Math.round(h*s));
+  if(c.width!==cw)c.width=cw;if(c.height!==ch)c.height=ch;
+  const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(bron,0,0,cw,ch);
+  if(nativeDecoder){
+    try{const q=await metTimeout(nativeDecoder.detect(c),1500,'QR-detectie vertraagd.');if(q.length)return q[0].rawValue;
+      // Niet op elk beeld twee decoders uitvoeren; fallback bij moeilijk leesbare QR.
+      if(!omgekeerd)return null;
+    }catch(e){nativeDecoder=null;}
+  }
+  try{await laadJsQr();}catch(e){if(nativeDecoder)return null;throw e;}
+  const data=ctx.getImageData(0,0,cw,ch);
+  const qr=window.jsQR(data.data,cw,ch,{inversionAttempts:omgekeerd?'attemptBoth':'dontInvert'});
+  return qr&&qr.data||null;
+}
+async function scanFrame(gen,n,laatsteBeeld,laatsteTijd){
+  if(gen!==cameraGeneratie||fase!=='camera')return;
+  try{
+    const v=el('camera');
+    if(v.readyState>=2&&v.videoWidth&&v.videoHeight){
+      if(v.currentTime!==laatsteTijd){laatsteTijd=v.currentTime;laatsteBeeld=Date.now();}
+      else if(Date.now()-laatsteBeeld>8000){klaarVoorCamera('Camerabeeld is vastgelopen. Start de camera opnieuw.');return;}
+      const tekst=await leesBeeld(v,v.videoWidth,v.videoHeight,n%6===5?1280:880,n%4===3);
+      if(gen!==cameraGeneratie||fase!=='camera')return;
+      if(tekst){stopCamera();await verwerkQr(tekst);return;}
+    }else if(Date.now()-laatsteBeeld>8000){klaarVoorCamera('Geen camerabeeld meer. Start de camera opnieuw.');return;}
+    if(gen===cameraGeneratie&&fase==='camera')frameTimer=setTimeout(()=>scanFrame(gen,n+1,laatsteBeeld,laatsteTijd),130);
+  }catch(e){if(gen===cameraGeneratie){stopCamera();faseZet('idle');status('QR-herkenning onderbroken: '+esc(duidelijkFout(e)),'error');}}
+}
+async function leesFoto(file){
+  if(!file||!['idle','camera'].includes(fase))return;
+  stopCamera();faseZet('foto');status('QR-code op foto zoeken...');
+  let url;
+  try{
+    await decoderGereed();
+    url=URL.createObjectURL(file);
+    const img=new Image();
+    await metTimeout(new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('Foto kon niet worden geopend.'));img.src=url;}),15000,'Foto kon niet worden geladen.');
+    let tekst=await leesBeeld(img,img.naturalWidth,img.naturalHeight,1200,true);
+    if(!tekst)tekst=await leesBeeld(img,img.naturalWidth,img.naturalHeight,2000,true);
+    if(!tekst)throw Error('Geen leesbare QR-code op de foto. Probeer een scherpe, grotere foto.');
+    await verwerkQr(tekst);
+  }catch(e){errorResult(duidelijkFout(e));}
+  finally{if(url)URL.revokeObjectURL(url);el('fotoInput').value='';}
+}
+function lidUitQr(tekst){
+  try{const u=new URL(String(tekst).trim()),n=String(u.searchParams.get('lidnummer')||'').trim().toUpperCase();return /^BTH[0-9]+$/.test(n)?n:null;}catch(e){return null;}
+}
+function api(params,timeout=30000){
+  return new Promise((resolve,reject)=>{
+    const callback='bthCb_'+Date.now()+'_'+(++requestNr),script=document.createElement('script');
+    let klaar=false,timer;
+    function finish(f,v){if(klaar)return;klaar=true;clearTimeout(timer);script.remove();delete window[callback];f(v);}
+    window[callback]=r=>finish(resolve,r);
+    script.onerror=()=>finish(reject,Error('Verbindingsfout'));
+    script.src=API_URL+'?'+new URLSearchParams({...params,callback,_:String(Date.now())}).toString();
+    timer=setTimeout(()=>finish(reject,Error('Antwoord duurt te lang')),timeout);
+    document.body.appendChild(script);
+  });
+}
+function login(n){
+  naam=n;try{localStorage.setItem(STORAGE,n);}catch(e){}
+  el('loginScherm').style.display='none';el('scannerScherm').style.display='block';
+  el('actieveTrainer').textContent=n;klaarVoorCamera();
+}
+function startLogin(){
+  const n=el('trainerNaam').value.trim();
+  if(n.length<2||n.length>100){alert('Vul je voornaam en naam in.');return;}
+  login(n);startCamera();
+}
+async function verwerkQr(tekst){
+  const lidnummer=lidUitQr(tekst);
+  if(!lidnummer){errorResult('Geen geldige BTH leden-QR.');return;}
+  faseZet('lookup');status('<b>Lidgegevens ophalen...</b>');
+  try{
+    const r=await api({api:'scan',lidnummer});
+    ontvangLid(r);
+  }catch(e){errorResult('Lid kon niet worden opgehaald: '+duidelijkFout(e));}
+}
+function ontvangLid(r){
+  if(!r||!r.ok){errorResult((r&&r.fout)||'Lid niet gevonden.');return;}
+  huidig=r;
+  if(r.groepKeuze){toonGroepKeuze(r);return;}
+  if(r.alGeregistreerd){toonDubbel(r);return;}
+  if(r.type==='Abonnement'){registreerAbonnement();return;}
+  if(r.type==='Beurtenkaart'){toonBeurt(r);return;}
+  errorResult('Onbekend type lidmaatschap. Vraag ledenbeheer om controle.');
+}
+function toonGroepKeuze(r){
+  faseZet('groep');status('<div class="naam">'+esc(r.volledigeNaam)+'</div><p>Kies de training:</p>');
+  r.groepKeuze.forEach(f=>{
+    const b=document.createElement('button');b.textContent=f.groep+' — '+f.geldigheid;
+    b.onclick=async()=>{
+      if(fase!=='groep')return;faseZet('lookup');status('Groep controleren...');
+      try{ontvangLid(await api({api:'scan',lidnummer:r.lidnummer,groep:f.groep}));}
+      catch(e){errorResult(duidelijkFout(e));}
+    };
+    el('status').appendChild(b);
+  });
+}
+function identiteit(r){return '<div class="naam">'+esc(r.volledigeNaam)+'</div><div>'+esc(r.lidnummer)+'</div><div class="groep">GROEP: '+esc(r.groep||'Niet ingevuld')+'</div>';}
+function problemen(r){
+  let p='';
+  if(String(r.verzekering||'').trim().toLowerCase()!=='ja')p+='<div class="probleem">✖ VERZEKERING NIET IN ORDE</div>';
+  if(!String(r.geldigheid||'').trim()||String(r.geldigheid).toLowerCase().includes('nog geen betaling ontvangen'))p+='<div class="probleem">✖ LIDGELD NIET BETAALD</div>';
+  return p;
+}
+function waarschuwingKop(r){return r.trainingWeigeren?'⛔ TRAINING WEIGEREN — OPNIEUW NIET IN ORDE':'⚠ LID NIET IN ORDE!';}
+function toonDubbel(r){
+  faseZet('result');const lid={...huidig,...r};const p=problemen(lid);
+  status((p?'<div class="headline">'+waarschuwingKop(lid)+'</div>':'')+'<div class="headline">VANDAAG AL GEREGISTREERD</div>'+identiteit(lid)+p+'<p>Geen tweede aanwezigheid toegevoegd en geen extra beurt afgetrokken.</p>',p?'alert':'ok');
+}
+function toonBeurt(r){
+  faseZet('beurt');const p=problemen(r);
+  status((p?'<div class="headline">'+(r.trainingWeigeren?'⛔ TRAINING WEIGEREN — TWEEDE OF VOLGENDE WAARSCHUWING':'⚠ VERZEKERING OF LIDGELD NIET IN ORDE — EERSTE WAARSCHUWING')+'</div>'+p:'')+identiteit(r)+'<div class="detail">Beurtenkaart · resterend: <b>'+esc(r.beurten)+'</b></div><div class="detail">Vervaldatum: '+esc(r.vervaldatum||'Niet ingevuld')+'</div>'+
+    '<label for="trainerCode">Trainercode</label><input id="trainerCode" type="password" inputmode="numeric" autocomplete="off" placeholder="Trainercode"><button id="beurtKnop">1 BEURT AFTREKKEN</button>',p?'alert':'ok');
+  if(el('beurtKnop'))el('beurtKnop').onclick=registreerBeurt;
+}
+function registratieParams(){return {lidnummer:huidig.lidnummer,...(huidig.multi?{groep:huidig.groep}:{}),trainerNaam:naam};}
+function registreerBeurt(){
+  if(fase!=='beurt'||!huidig)return;
+  const code=el('trainerCode').value.trim();if(!code){alert('Vul de trainercode in.');return;}
+  registreer({...registratieParams(),api:'beurt',code},'beurt');
+}
+function registreerAbonnement(){if(fase!=='lookup'||!huidig)return;registreer({...registratieParams(),api:'abonnement'},'abonnement');}
+async function registreer(params,soort){
+  faseZet('write');status('<b>'+(soort==='beurt'?'Beurt wordt verwerkt...':'Aanwezigheid wordt geregistreerd...')+'</b><p>Niet herladen of opnieuw scannen.</p>');
+  try{
+    const r=await api(params,35000);
+    if(r&&r.ok){if(r.alGeregistreerd)toonDubbel(r);else toonSucces(r,soort);return;}
+    if(r&&r.onzeker){await controleerStatus();return;}
+    if(soort==='beurt'&&r&&/foute trainer\s*code/i.test(r.fout||'')){toonBeurt(huidig);el('trainerCode').focus();alert('Foute trainercode. Er werd geen beurt afgetrokken.');return;}
+    errorResult('Registratie niet bevestigd: '+(r&&r.fout||'Onbekende fout'));
+  }catch(e){await controleerStatus();}
+}
+async function controleerStatus(){
+  faseZet('write');status('<b>Antwoord vertraagd.</b><p>Aanwezigheid wordt gecontroleerd. Er wordt niets opnieuw afgetrokken.</p>','warn');
+  try{
+    const r=await api({api:'status',lidnummer:huidig.lidnummer,...(huidig.multi?{groep:huidig.groep}:{})},20000);
+    if(r&&r.ok&&r.geregistreerd){toonDubbel(r);return;}
+  }catch(e){}
+  faseZet('result');status('<b>Registratie niet bevestigd.</b><p>De registratie kan wel uitgevoerd zijn. Laat ledenbeheer de aanwezigheid en, bij een beurtenkaart, kolom X controleren. Scan dit lid niet opnieuw vóór de controle.</p>','error');
+}
 function toonSucces(r,soort){
-  el('cameraBox').style.display='none';
-  el('cameraTekst').style.display='none';
-  const lid=huidig||r;
-  const verzekering=String(lid.verzekering||'').trim().toLowerCase();
-  const betaling=String(lid.geldigheid||'').trim().toLowerCase();
-  // Dezelfde betaalwaarschuwingen als de bestaande werkende mailfunctie in Apps Script.
-  const verzekeringFout=verzekering!=='ja';
-  const betalingFout=!betaling||betaling.includes('nog geen betaling ontvangen');
-  const kop=soort==='beurt'?'BEURT AFGETROKKEN!':'AANWEZIGHEID GEREGISTREERD!';
+  faseZet('result');
+  const lid={...huidig,...r};
+  const p=problemen(lid),kop=soort==='beurt'?'BEURT AFGETROKKEN!':'AANWEZIGHEID GEREGISTREERD!';
   let extra=soort==='beurt'?'<div class="balance">Resterende beurten: '+esc(r.resterend)+'</div>':'';
   if(soort==='beurt'&&r.vorig!=null)extra+='<div class="detail">Van '+esc(r.vorig)+' naar '+esc(r.resterend)+'</div>';
-  const identiteit='<div class="naam">'+esc(r.volledigeNaam||lid.volledigeNaam)+'</div><div>'+esc(r.lidnummer||lid.lidnummer)+'</div>'+groepHtml(lid);
-  if(verzekeringFout||betalingFout){
-    let problemen='';
-    if(verzekeringFout)problemen+='<div class="probleem">✖ VERZEKERING NIET IN ORDE</div>';
-    if(betalingFout)problemen+='<div class="probleem">✖ LIDGELD NIET BETAALD</div>';
-    setStatus('<div class="headline">'+(lid.trainingWeigeren?'⛔ TRAINING WEIGEREN — OPNIEUW NIET IN ORDE':'⚠ LID NIET IN ORDE!')+'</div>'+identiteit+problemen+
-      '<p class="bevestigd">✓ '+kop+'</p>'+extra+
-      '<p class="bevestigd">Aanwezigheid geregistreerd.</p>'+ (lid.trainingWeigeren?'<p><b>Stuur het lid naar ledenbeheer. Pas laten trainen nadat alles in orde is.</b></p>':''),'alert');
+  if(p){
+    status('<div class="headline">'+waarschuwingKop(lid)+'</div>'+identiteit(lid)+p+
+      '<p class="bevestigd">✓ '+kop+'</p>'+extra+'<p class="bevestigd">Aanwezigheid geregistreerd.</p>'+
+      (lid.trainingWeigeren?'<p><b>Stuur het lid naar ledenbeheer. Pas laten trainen nadat alles in orde is.</b></p>':''),'alert');
   }else{
-    setStatus('<div class="headline">✓ '+kop+'</div>'+identiteit+extra+
-      '<p>Aanwezigheid geregistreerd.</p>','success');
+    status('<div class="headline">✓ '+kop+'</div>'+identiteit(lid)+extra+'<p>Aanwezigheid geregistreerd.</p>','success');
   }
-  toonVolgend(true);
 }
-// Veilige verbindingstest: uitsluitend api=lid, geen aanwezigheid of beurtenaftrek.
 async function testBthVerbinding(){
-  const knop=el('testVerbinding');knop.disabled=true;
-  setStatus('<b>Verbinding testen...</b><p>Er wordt niets geregistreerd.</p>');
-  try {
-    const resultaat=await api({api:'lid',lidnummer:'BTH032'},20000);
-    if(resultaat&&resultaat.ok&&resultaat.lidnummer==='BTH032'){
-      setStatus('<b>✓ Verbinding werkt!</b><p>Lidnummer: '+esc(resultaat.lidnummer)+'</p><p>Naam: '+esc(resultaat.volledigeNaam)+'</p><p>Geen aanwezigheid geregistreerd.</p>','ok');
-    } else {
-      setStatus('<b>API gaf een antwoord, maar geen geldig lid.</b><p>'+esc(JSON.stringify(resultaat))+'</p>','error');
-    }
-  }catch(fout){
-    setStatus('<b>Verbindingstest mislukt.</b><p>'+esc(fout.message)+'</p><p>Google Apps Script: '+esc(API_URL)+'</p><p>Er is niets geregistreerd.</p>','error');
-  }finally{knop.disabled=false;}
+  if(!['idle','camera','result'].includes(fase))return;
+  stopCamera();faseZet('test');status('Verbinding testen. Er wordt niets geregistreerd.');
+  try{const r=await api({api:'lid',lidnummer:'BTH032'},20000);if(!r||!r.ok||r.lidnummer!=='BTH032')throw Error(r&&r.fout||'API gaf geen geldig testlid terug.');faseZet('result');status('<b>✓ Verbinding werkt!</b><p>Het bestaande testlid werd gevonden. Er is niets geregistreerd of afgetrokken.</p>','ok');}
+  catch(e){errorResult('Verbindingstest mislukt: '+duidelijkFout(e));}
 }
-
-// QR-herzendfunctie gebruikt beveiligde Apps Script-koppeling. De serverkant
-// moet eerst een gecontroleerde zoek- en verzendroute krijgen; geen mail via GitHub.
-function toonQrPaneel(){stopCamera();el('cameraBox').style.display='none';el('cameraTekst').style.display='none';el('qrPaneel').style.display='block';el('openQrPaneel').style.display='none';el('qrResultaat').textContent='Zoek eerst het lid. Verzenden wordt pas geactiveerd na de beveiligde Apps Script-koppeling.';}
-function sluitQrPaneel(){el('qrPaneel').style.display='none';el('openQrPaneel').style.display='block';startCamera();}
-async function zoekQrLid(){const zoek=el('qrZoekterm').value.trim();if(!zoek){el('qrResultaat').textContent='Vul een lidnummer of naam in.';return;}const code=prompt('Vul de trainercode in om leden te zoeken:');if(code===null)return;el('qrResultaat').textContent='Leden zoeken...';try{const r=await api({api:'qrzoeken',zoekterm:zoek,code,trainerNaam:trainer()});if(!r||!r.ok)throw Error(r&&r.fout||'Zoeken mislukt');const vak=el('qrResultaat');vak.innerHTML='';if(!r.leden.length){vak.textContent='Geen leden gevonden.';return;}r.leden.forEach(lid=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=lid.volledigeNaam+' ('+lid.lidnummer+') — QR versturen';b.onclick=async()=>{if(!confirm('QR-code opnieuw versturen naar het geregistreerde e-mailadres van '+lid.volledigeNaam+'?'))return;b.disabled=true;vak.insertAdjacentText('beforeend',' Verzenden...');try{const antwoord=await api({api:'qrherzend',lidnummer:lid.lidnummer,code,trainerNaam:trainer()},45000);if(!antwoord||!antwoord.ok)throw Error(antwoord&&antwoord.fout||'Verzenden mislukt');vak.textContent=antwoord.melding||'QR-code verstuurd.';}catch(e){vak.textContent='Niet verzonden: '+e.message;}};vak.appendChild(b);});}catch(e){el('qrResultaat').textContent='Zoeken mislukt: '+e.message;}}
-el('openQrPaneel').addEventListener('click',toonQrPaneel);
-el('qrSluitKnop').addEventListener('click',sluitQrPaneel);
-el('qrZoekKnop').addEventListener('click',zoekQrLid);
-
-el('medischeFicheKnop').addEventListener('click',()=>{if(bezig)return;window.open('https://script.google.com/macros/s/AKfycbxb6DFCXd7sujFFtHxABptO6isgO3aFU7yBXD2F58yEncE_0U-e1cVEtv4AlbN9fG8cqg/exec?trainer=1','_blank','noopener,noreferrer');});
-el('testVerbinding').addEventListener('click',testBthVerbinding);
-el('startKnop').addEventListener('click',startLogin);el('volgendKnop').addEventListener('click',()=>{if(!bezig)startCamera();});el('wijzigKnop').addEventListener('click',andereTrainer);
-window.addEventListener('load',()=>{const naam=trainer();if(naam){el('loginScherm').style.display='none';el('scannerScherm').style.display='block';el('actieveTrainer').textContent=naam;startCamera();}});
-// Verwijder oude PWA-worker en cache zodat trainers geen verouderde versie blijven zien.
-if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});
-if ('caches' in window) caches.keys().then(keys=>keys.filter(k=>/bth|scanner/i.test(k)).forEach(k=>caches.delete(k))).catch(()=>{});
+function toonQrPaneel(){
+  if(!['idle','camera','result'].includes(fase))return;stopCamera();faseZet('qr');
+  status('QR-code opnieuw versturen.');el('qrResultaat').textContent='Zoek het lid met de trainercode.';
+}
+async function zoekQrLid(){
+  if(fase!=='qr')return;const zoek=el('qrZoekterm').value.trim();
+  if(!zoek){el('qrResultaat').textContent='Vul een lidnummer of naam in.';return;}
+  const code=prompt('Vul de trainercode in om leden te zoeken:');if(code===null)return;
+  faseZet('qrBusy');el('qrResultaat').textContent='Leden zoeken...';
+  try{
+    const r=await api({api:'qrzoeken',zoekterm:zoek,code,trainerNaam:naam});
+    if(!r||!r.ok)throw Error(r&&r.fout||'Zoeken mislukt');
+    const vak=el('qrResultaat');vak.innerHTML='';
+    if(!Array.isArray(r.leden)||!r.leden.length){vak.textContent='Geen leden gevonden.';return;}
+    r.leden.forEach(lid=>{
+      const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=lid.volledigeNaam+' ('+lid.lidnummer+') — QR versturen';
+      b.onclick=async()=>{
+        if(fase!=='qr'||!confirm('QR-code opnieuw versturen naar het geregistreerde e-mailadres van '+lid.volledigeNaam+'?'))return;
+        faseZet('qrBusy');vak.textContent='Verzenden...';
+        try{const a=await api({api:'qrherzend',lidnummer:lid.lidnummer,code,trainerNaam:naam},45000);if(!a||!a.ok)throw Error(a&&a.fout||'Verzenden niet bevestigd.');vak.textContent=a.melding||'QR-code verstuurd.';}
+        catch(e){vak.textContent='Verzending niet bevestigd: '+duidelijkFout(e)+'. Controleer bij ledenbeheer voor een nieuwe poging.';}
+        finally{faseZet('qr');}
+      };vak.appendChild(b);
+    });
+  }catch(e){el('qrResultaat').textContent='Zoeken mislukt: '+duidelijkFout(e);}
+  finally{faseZet('qr');}
+}
+el('startKnop').onclick=startLogin;
+el('cameraHerstart').onclick=startCamera;
+el('volgendKnop').onclick=startCamera;
+el('fotoKnop').onclick=()=>{if(['idle','camera'].includes(fase)){klaarVoorCamera('Kies een foto van de QR-code.');el('fotoInput').click();}};
+el('fotoInput').onchange=e=>leesFoto(e.target.files[0]);
+el('openQrPaneel').onclick=toonQrPaneel;
+el('qrSluitKnop').onclick=()=>{if(fase==='qr')klaarVoorCamera();};
+el('qrZoekKnop').onclick=zoekQrLid;
+el('medischeFicheKnop').onclick=()=>{
+  if(!['idle','camera','result'].includes(fase))return;
+  klaarVoorCamera();window.open(MEDISCH_URL,'_blank','noopener,noreferrer');
+};
+el('testVerbinding').onclick=testBthVerbinding;
+el('wijzigKnop').onclick=()=>{
+  if(!['idle','camera','result'].includes(fase))return;stopCamera();naam='';huidig=null;
+  try{localStorage.removeItem(STORAGE);}catch(e){}
+  faseZet('login');el('scannerScherm').style.display='none';el('loginScherm').style.display='block';el('trainerNaam').value='';
+};
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&['camera','start'].includes(fase))klaarVoorCamera('Camera gepauzeerd. Start opnieuw wanneer je terug bent.');
+});
+window.addEventListener('pagehide',()=>{if(['camera','start'].includes(fase))klaarVoorCamera();else stopCamera();});
+window.addEventListener('pageshow',()=>{if(['camera','start'].includes(fase)&&!stream)klaarVoorCamera();});
+el('versie').textContent='Scanner '+VERSIE;
+try{naam=(localStorage.getItem(STORAGE)||'').trim();}catch(e){}
+if(naam)login(naam);else faseZet('login');
+// Eén netwerkversie, nooit een service worker gebruiken om ledengegevens te bewaren.
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 </script></body></html>
