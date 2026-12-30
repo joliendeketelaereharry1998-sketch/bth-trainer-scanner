@@ -13,9 +13,80 @@
 <button id="openQrPaneel" class="secondary" type="button">📧 QR-CODE OPNIEUW VERSTUREN</button><div id="qrPaneel" class="status"><label for="qrZoekterm">Lidnummer of volledige naam</label><input id="qrZoekterm" placeholder="Bijv. BTH032 of Voornaam Achternaam"><button id="qrZoekKnop" type="button">LID ZOEKEN</button><div id="qrResultaat" class="small" aria-live="polite"></div><button id="qrSluitKnop" class="secondary" type="button">TERUG NAAR SCANNER</button></div><button id="medischeFicheKnop" class="secondary" type="button">📄 MEDISCHE FICHE KICK/THAI TOEVOEGEN</button><button id="testVerbinding" class="secondary" type="button">TEST VERBINDING (zonder registratie)</button><button id="volgendKnop">VOLGEND LID</button><button id="wijzigKnop" class="secondary">Andere trainer</button><p id="versie" class="small" style="text-align:center"></p></div></div></div>
 <script>
 'use strict';
+// Updatecontrole: vergelijk de daadwerkelijk geladen HTML met de actuele publicatie.
+// Geen versienummer of extra versie.json onderhouden. Geen API- of ledengegevens ophalen.
+function bthShellFingerprint(doc){
+  const delen=[...doc.head.children,...doc.body.children].map(node=>node.outerHTML).join('\n');
+  let hash=2166136261;
+  for(let i=0;i<delen.length;i++){hash=Math.imul(hash^delen.charCodeAt(i),16777619)>>>0;}
+  return delen.length.toString(36)+'-'+hash.toString(16);
+}
+const BTH_GELADEN_SHELL=bthShellFingerprint(document);
+let bthUpdateKandidaat=null,bthUpdateBezig=false,bthHerlaadt=false,bthLaatsteCheck=0,bthFotoKiezer=false;
+function bthUpdateLabel(){
+  const v=document.getElementById('versie');
+  if(v)v.textContent='Scanner '+VERSIE+' · build '+BTH_GELADEN_SHELL.split('-')[1].slice(0,6)+(bthUpdateKandidaat?' · update klaar':'');
+}
+function bthUpdateToepassen(volgendeScan=false){
+  if(bthHerlaadt)return true;
+  if(!bthUpdateKandidaat||document.hidden||bthFotoKiezer)return false;
+  const veilig=volgendeScan?['idle','camera','result','groep','beurt'].includes(fase):
+    fase==='idle'||(fase==='login'&&!el('trainerNaam').value.trim());
+  if(!veilig)return false;
+  const target=new URL(location.href);
+  // Voorkom snelle herlaadlussen als een oude browser of CDN nog een vorige
+  // publicatie terugstuurt. De bestaande URL en PWA-identiteit blijven gelijk.
+  const huidige=(target.searchParams.get('bth_v')||'').split('.');
+  if(huidige[0]===bthUpdateKandidaat)return false;
+  target.searchParams.delete('v');
+  target.searchParams.set('bth_v',bthUpdateKandidaat+'.'+Date.now());
+  bthHerlaadt=true;
+  stopCamera();
+  location.replace(target.href);
+  return true;
+}
+async function bthControleerUpdate(force=false){
+  if(document.hidden||bthUpdateBezig||bthHerlaadt||bthFotoKiezer)return;
+  // Nooit een achtergrondcontrole starten terwijl een lid, beurt, groep,
+  // QR-herzending, foto of live camera wordt verwerkt.
+  if(!['login','idle','result'].includes(fase))return;
+  if(!force&&Date.now()-bthLaatsteCheck<30000)return;
+  bthUpdateBezig=true;bthLaatsteCheck=Date.now();
+  let timer;
+  try{
+    const controller=new AbortController();
+    timer=setTimeout(()=>controller.abort(),9000);
+    const url=new URL('./index.html',location.href);
+    url.searchParams.set('bth_check',String(Date.now()));
+    const response=await fetch(url.href,{cache:'no-store',credentials:'same-origin',signal:controller.signal});
+    if(!response.ok||new URL(response.url||url.href).origin!==location.origin)return;
+    const remote=new DOMParser().parseFromString(await response.text(),'text/html');
+    if(remote.title!=='BTH Trainer Scanner'||!remote.body||!remote.querySelector('script'))return;
+    const volgende=bthShellFingerprint(remote);
+    bthUpdateKandidaat=volgende===BTH_GELADEN_SHELL?null:volgende;
+    bthUpdateLabel();
+    bthUpdateToepassen();
+  }catch(e){
+    // Offline of trage verbinding: bestaande scanner blijft open.
+  }finally{clearTimeout(timer);bthUpdateBezig=false;}
+}
+let bthWorker=null;
+async function bthControleerWorker(){
+  if(!('serviceWorker' in navigator)||document.hidden)return;
+  try{
+    if(!bthWorker)bthWorker=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+    await bthWorker.update();
+  }catch(e){}
+}
+function bthUpdateBijOpenen(){
+  if(document.hidden)return;
+  bthControleerWorker();
+  bthControleerUpdate(true);
+}
+
 const API_URL='https://script.google.com/macros/s/AKfycbyHTM7V25L_mvGygIhQrfkDvJmPrpmWo_lOzqx1bozlMuCPM2UiuMGt2txQ4FXV9-ciVA/exec';
 const MEDISCH_URL='https://script.google.com/macros/s/AKfycbxb6DFCXd7sujFFtHxABptO6isgO3aFU7yBXD2F58yEncE_0U-e1cVEtv4AlbN9fG8cqg/exec?trainer=1';
-const VERSIE='2026.12.30-camera', STORAGE='bth_trainerNaam_v9';
+const VERSIE='2026.12.30-auto-update', STORAGE='bth_trainerNaam_v9';
 const el=id=>document.getElementById(id);
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let naam='', fase='login', huidig=null, stream=null, cameraGeneratie=0, frameTimer=null, requestNr=0, decoderBelofte=null, nativeDecoder=null;
@@ -37,6 +108,7 @@ function faseZet(f){
   el('openQrPaneel').style.display=panel?'none':'block';
   ['openQrPaneel','medischeFicheKnop','testVerbinding','wijzigKnop'].forEach(id=>el(id).disabled=!vrij);
   ['qrSluitKnop','qrZoekKnop'].forEach(id=>el(id).disabled=f!=='qr');
+  if(['idle','result'].includes(f)&&!document.hidden)Promise.resolve().then(()=>bthControleerUpdate());
 }
 function stopCamera(){
   cameraGeneratie++;
@@ -81,6 +153,8 @@ function cameraFout(e){
 }
 async function startCamera(){
   if(!['idle','camera','result','groep','beurt'].includes(fase))return;
+  bthFotoKiezer=false;
+  if(bthUpdateToepassen(true))return;
   stopCamera();huidig=null;faseZet('start');status('Camera wordt gestart...');
   const gen=cameraGeneratie;
   try{
@@ -298,8 +372,12 @@ async function zoekQrLid(){
 el('startKnop').onclick=startLogin;
 el('cameraHerstart').onclick=startCamera;
 el('volgendKnop').onclick=startCamera;
-el('fotoKnop').onclick=()=>{if(['idle','camera'].includes(fase)){klaarVoorCamera('Kies een foto van de QR-code.');el('fotoInput').click();}};
-el('fotoInput').onchange=e=>leesFoto(e.target.files[0]);
+el('fotoKnop').onclick=()=>{if(['idle','camera'].includes(fase)){
+  if(bthUpdateToepassen(true))return;
+  bthFotoKiezer=true;klaarVoorCamera('Kies een foto van de QR-code.');el('fotoInput').click();
+}};
+el('fotoInput').onchange=e=>{bthFotoKiezer=false;leesFoto(e.target.files[0]);};
+el('fotoInput').addEventListener('cancel',()=>{bthFotoKiezer=false;});
 el('openQrPaneel').onclick=toonQrPaneel;
 el('qrSluitKnop').onclick=()=>{if(fase==='qr')klaarVoorCamera();};
 el('qrZoekKnop').onclick=zoekQrLid;
@@ -318,9 +396,13 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('pagehide',()=>{if(['camera','start'].includes(fase))klaarVoorCamera();else stopCamera();});
 window.addEventListener('pageshow',()=>{if(['camera','start'].includes(fase)&&!stream)klaarVoorCamera();});
-el('versie').textContent='Scanner '+VERSIE;
+bthUpdateLabel();
 try{naam=(localStorage.getItem(STORAGE)||'').trim();}catch(e){}
 if(naam)login(naam);else faseZet('login');
-// Eén netwerkversie, nooit een service worker gebruiken om ledengegevens te bewaren.
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+// Bij opstarten, hervatten en tijdens rustig gebruik de nieuwste publicatie zoeken.
+window.addEventListener('pageshow',bthUpdateBijOpenen);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)bthUpdateBijOpenen();});
+window.addEventListener('online',bthUpdateBijOpenen);
+setInterval(()=>{if(!document.hidden){bthControleerUpdate();bthControleerWorker();}},90000);
+bthUpdateBijOpenen();
 </script></body></html>
